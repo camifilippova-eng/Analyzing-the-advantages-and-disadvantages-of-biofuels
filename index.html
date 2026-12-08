@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biofuel Hero</title>
+<style>
+:root{--bg:#e8f4ec;--card:#fff;--ink:#143528;--main:#17734a;--sun:#ffc83d;--bad:#c93d3d;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f241b;--card:#1a382b;--ink:#eaf7ef;--main:#2f9e69;--sun:#e0a914;--bad:#e06060;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 "Trebuchet MS",Verdana,sans-serif}
+main{max-width:760px;margin:auto;padding:20px}
+h1{font-size:2.2rem;margin:.2em 0}
+.box{background:var(--card);border-radius:18px;padding:20px;margin:14px 0}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--main);border-radius:12px;padding:10px 14px}
+button{cursor:pointer}
+.go{background:var(--main);color:#fff}
+.opt{display:block;width:100%;margin:8px 0;text-align:left}
+.ok{background:var(--main);color:#fff}.no{background:var(--bad);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.road{position:relative;height:64px;border-bottom:8px solid var(--sun);margin:8px 36px 16px 0;font-size:40px}
+.road span{position:absolute;bottom:0;transition:left .6s}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;text-align:left;border-bottom:1px solid var(--main)}
+textarea{width:100%;min-height:90px}
+#game{position:relative;height:360px;overflow:hidden;background:var(--card);border-radius:18px;margin:12px 0;touch-action:none;user-select:none}
+.item,#hero{position:absolute;transform:translateX(-50%);text-align:center;font-size:36px;line-height:1.1;white-space:nowrap}
+.item small{display:block;font-size:14px}
+#hero{bottom:6px;left:50%;font-size:48px}
+.key{min-width:48px;padding:8px}
+#word{font-size:1.8rem;font-weight:bold}
+#trees{font-size:2rem}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const SHEET_URL=""; // вставьте между кавычками ссылку веб-приложения (…/exec)
+const ONLINE=location.protocol!="file:";
+function send(){if(SHEET_URL&&p&&p.first!=null)fetch(SHEET_URL,{method:"POST",mode:"no-cors",body:JSON.stringify(p)}).catch(()=>{})}
+const L=[
+["🌽 Vocabulary Farm","Choose the correct word.",[
+["Energy sources that will not run out are…","renewable","fossil","toxic"],
+["Coal, oil and gas are ___ fuels.","fossil","organic","renewable"],
+["Gases released into the air are called…","emissions","crops","resources"],
+["Cutting down large areas of forest is…","deforestation","irrigation","pollution"],
+["Plants grown by farmers are…","crops","wastes","engines"]]],
+["🌳 Pros and Cons Forest","Is it an advantage or a disadvantage?",[
+["Biofuels are made from renewable materials.","Advantage","Disadvantage"],
+["Fuel crops may compete with food crops and raise food prices.","Disadvantage","Advantage"],
+["Used cooking oil can be turned into fuel.","Advantage","Disadvantage"],
+["Forests may be cleared to grow fuel crops.","Disadvantage","Advantage"],
+["Countries can depend less on imported oil.","Advantage","Disadvantage"],
+["Some fuel crops need huge amounts of water.","Disadvantage","Advantage"]]],
+["🔬 Fact or Myth Lab","Decide: fact or myth?",[
+["Bioethanol can be made from sugar cane or corn.","Fact","Myth"],
+["Biofuels produce no emissions at all.","Myth","Fact"],
+["Biodiesel can be made from vegetable oil.","Fact","Myth"],
+["A litre of ethanol gives more energy than a litre of petrol.","Myth","Fact"],
+["Algae can be grown without fertile farmland.","Fact","Myth"]]],
+["🌉 Linking Words Bridge","Complete the argument.",[
+["Biofuels are renewable. ___, they can create rural jobs.","Moreover","However","Otherwise"],
+["They can cut emissions. ___, producing them may harm nature.","However","Therefore","For example"],
+["___ biofuels are useful, they are not a perfect solution.","Although","Because","So"],
+["Fuel crops take up land. ___, food may become more expensive.","As a result","On the contrary","Despite"],
+["On the one hand, they are renewable. ___, they need much water.","On the other hand","In addition","Similarly"]]],
+["🏙️ Green City Council","Choose the best solution and argument.",[
+["The city wants greener buses. What is the most balanced plan?","Use fuel from waste oil and check its supply","Cut a forest to grow fuel crops","Ignore all environmental effects"],
+["Farmers want to grow only fuel crops. Your advice?","Keep enough land for food production","Stop growing food completely","Use as much water as possible"],
+["Which is the strongest argument?","Biofuels can help, but their impact depends on how they are made","Biofuels are good because I like them","All biofuels are always bad"]]]];
+const SPEAK=L.length,KEY="biofuelHero",$=document.getElementById("app");
+let db={};try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let p,filter="";
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert("Progress could not be saved")}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const on=(id,f)=>document.getElementById(id).onclick=f;
+const val=id=>document.getElementById(id).value.trim();
+
+function home(){
+ $.innerHTML=`<h1>🦸 Biofuel Hero</h1><p>Analyzing the advantages and disadvantages of biofuels. Help your hero build a Green City!</p>
+ <div class="box row"><input id="c" placeholder="Class (10A)" size="10"><input id="n" placeholder="Name or team"><select id="a" aria-label="Hero"><option>🦸<option>🦸‍♀️<option>🧑‍🔬<option>🧑‍🌾<option>🦊<option>🐼</select><button class="go" id="s">Start / Continue</button><p id="m"></p></div>
+ <button id="r">🏆 Rating</button> <button id="b">💾 Backup</button>`;
+ on("s",()=>{const c=val("c").toUpperCase().replace(/\s/g,""),n=val("n");
+  if(!c||!n){document.getElementById("m").textContent="Enter your class and name.";return}
+  const k=c+"|"+n.toLowerCase();
+  p=db[k]=db[k]||{c,n,a:val("a"),l:0,q:0,s:0,best:0,streak:0};save();send();play()});
+ on("r",rating);on("b",backup);
+ if(ONLINE)document.getElementById("b").hidden=true;
+}
+function play(){
+ if(p.l>=SPEAK)return ([speak,bonus,forest][p.l-SPEAK]||finish)();
+ const [title,task,qs]=L[p.l],[text,right,...wrong]=qs[p.q];
+ const opts=[right,...wrong].sort(()=>Math.random()-.5);
+ $.innerHTML=`<div class="row"><button id="h">Menu</button><b>${esc(p.n)}, ${esc(p.c)}</b><b>⭐ ${p.s}</b><span>🔥 ${p.streak}</span></div>
+ <div class="road"><span style="left:${(p.l+p.q/qs.length)/SPEAK*100}%">${p.a}</span></div>
+ <h2>${title}</h2><div class="box"><p>${task}</p><p><b>${text}</b></p><div id="o"></div><p id="f" aria-live="polite"></p></div>`;
+ on("h",home);
+ opts.forEach(o=>{const b=document.createElement("button");b.className="opt";b.textContent=o;document.getElementById("o").append(b);
+  b.onclick=()=>{const good=o==right;
+   document.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.textContent==right)x.classList.add("ok")});
+   if(!good)b.classList.add("no");
+   p.streak=good?p.streak+1:0;
+   const pts=good?(p.streak>=3?15:10):0;p.s+=pts;
+   if(++p.q>=qs.length){p.q=0;p.l++}
+   p.best=Math.max(p.best,p.s);save();
+   const f=document.getElementById("f");f.textContent=good?`Great! +${pts} points `:`Correct answer: ${right} `;
+   const nx=document.createElement("button");nx.className="go";nx.textContent="Next";nx.onclick=play;f.append(nx)}});
+}
+function speak(){
+ if(p.first==null){p.first=p.s;save()}send();
+ $.innerHTML=`<h2>🎤 Final Boss: Speak up!</h2><div class="box"><p>Should our country use more biofuels? Give 1 advantage, 1 disadvantage and your opinion. Use a linking word.</p>
+ <p><i>In my opinion… On the one hand… On the other hand… Therefore…</i></p><p>${ONLINE?"Prepare your answer. Your teacher will score it in class.":"Teacher’s score:"}</p>
+ <div class="row">${(ONLINE?[0]:[0,10,20,30]).map(x=>`<button data-x="${x}">${ONLINE?"Continue":"+"+x}</button>`).join("")}</div></div>`;
+ $.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{p.s+=+b.dataset.x;p.best=Math.max(p.best,p.s);p.l++;save();send();bonus()});
+}
+function finish(){
+ $.innerHTML=`<h1>${p.a} 🏙️ Green City is built!</h1><div class="box"><p>Your score: <b>${p.s}</b>. Best score: <b>${p.best}</b>.</p></div>
+ <button id="bn">🎮 Fuel Catcher</button> <button id="mg">🌳 Save the Forest</button> <button id="r">🏆 Rating</button> <button id="again">Retake test</button> <button id="h">Menu</button>`;
+ on("bn",bonus);on("mg",forest);on("r",rating);on("h",home);on("again",()=>{Object.assign(p,{l:0,q:0,s:0,streak:0});save();play()});
+}
+const ITEMS=[["🌽","corn",1],["🌿","algae",1],["🍳","used cooking oil",1],["🌻","sunflower",1],["🎋","sugar cane",1],["🛢️","crude oil",0],["🪨","coal",0],["⛽","petrol",0]];
+function bonus(){
+ $.innerHTML=`<h2>🎮 Fuel Catcher</h2><p>Collect 50 points! Catch biofuel sources (+1). Avoid fossil fuels (−2). Move with the mouse, your finger or the ← → keys.</p>
+ <div class="row"><b id="sc">Points: 0 / 50</b><b id="tm">Time: 0 s</b></div><div id="game"><div id="hero">${p.a}</div></div>
+ <p id="m" aria-live="polite"></p><button class="go" id="start">Start game</button> <button id="h">Menu</button>`;
+ const el=id=>document.getElementById(id),box=el("game"),hero=el("hero"),go=el("start");
+ let x=50,items=[];
+ const move=v=>{x=Math.max(8,Math.min(92,v));hero.style.left=x+"%"};
+ box.onpointermove=box.onpointerdown=e=>{const r=box.getBoundingClientRect();move((e.clientX-r.left)/r.width*100)};
+ document.onkeydown=e=>{if(box.isConnected&&(e.key=="ArrowLeft"||e.key=="ArrowRight")){e.preventDefault();move(x+(e.key=="ArrowLeft"?-8:8))}};
+ on("h",home);
+ on("start",()=>{
+  go.hidden=true;go.blur();
+  let pts=0,time=0,wait=0,last=performance.now();
+  const tick=now=>{
+   if(!box.isConnected)return;
+   const dt=Math.min((now-last)/1000,.05);last=now;time+=dt;wait-=dt;
+   if(wait<=0){wait=.5;
+    const [icon,word,good]=ITEMS[Math.random()*ITEMS.length|0],d=document.createElement("div"),it={d,good,x:14+Math.random()*72,y:0};
+    d.className="item";d.innerHTML=`${icon}<small>${word}</small>`;d.style.left=it.x+"%";d.style.top="0";box.append(d);items.push(it)}
+   items=items.filter(i=>{
+    i.y+=dt*(35+pts/2);i.d.style.top=i.y+"%";
+    const caught=i.y>64&&Math.abs(i.x-x)<11;
+    if(caught){pts=Math.max(0,Math.min(50,pts+(i.good?1:-2)));el("sc").textContent=`Points: ${pts} / 50`}
+    if(caught||i.y>82){i.d.remove();return false}
+    return true});
+   el("tm").textContent=`Time: ${Math.floor(time)} s`;
+   if(pts<50)return requestAnimationFrame(tick);
+   items.forEach(i=>i.d.remove());items=[];
+   const sec=Math.round(time);p.t=Math.min(p.t||sec,sec);if(p.l==SPEAK+1)p.l++;save();send();
+   el("m").textContent=`50 points in ${sec} s! Best time: ${p.t} s.`;
+   go.textContent="Next game";go.onclick=play;go.hidden=false};
+  requestAnimationFrame(tick)});
+}
+const WORDS=[["renewable","Energy that will not run out is called…"],["emissions","Gases released into the air"],["algae","They grow in water and can become fuel"],["biodiesel","Fuel made from vegetable or used cooking oil"],["deforestation","Cutting down large areas of forest"]];
+function forest(){
+ $.innerHTML=`<h2>🌳 Save the Forest</h2><p>Guess the secret word letter by letter. Each wrong letter costs one tree.</p><div class="box" id="w"></div><button id="h">Menu</button>`;
+ on("h",home);
+ let n=0,saved=0;
+ const box=document.getElementById("w"),el=id=>document.getElementById(id);
+ const done=()=>{p.w=Math.max(p.w||0,saved);if(p.l==SPEAK+2)p.l++;save();send();
+  box.innerHTML=`<p>You guessed <b>${saved} of ${WORDS.length}</b> words!</p><button class="go" id="fin">Finish</button>`;on("fin",play)};
+ const round=()=>{
+  const [word,clue]=WORDS[n],used=new Set();let trees=6;
+  box.innerHTML=`<p>Word ${n+1} of ${WORDS.length}. <b>${clue}</b></p><p id="trees"></p><p id="word"></p><div class="row" id="keys"></div><p id="m" aria-live="polite"></p>`;
+  const draw=()=>{el("trees").textContent="🌳".repeat(trees)+"🍂".repeat(6-trees);el("word").textContent=[...word].map(c=>used.has(c)?c:"_").join(" ")};
+  for(const c of "abcdefghijklmnopqrstuvwxyz"){
+   const b=document.createElement("button");b.className="key";b.textContent=c;el("keys").append(b);
+   b.onclick=()=>{
+    used.add(c);b.disabled=true;
+    const hit=word.includes(c);b.classList.add(hit?"ok":"no");if(!hit)trees--;
+    draw();
+    const win=[...word].every(x=>used.has(x));
+    if(!win&&trees)return;
+    el("keys").querySelectorAll("button").forEach(k=>k.disabled=true);
+    if(win)saved++;
+    el("m").textContent=win?"Well done! ":`The word was “${word}”. `;
+    const nx=document.createElement("button");nx.className="go";nx.textContent="Next";el("m").append(nx);
+    nx.onclick=()=>++n<WORDS.length?round():done()}}
+  draw()};
+ round();
+}
+function rating(){
+ const all=Object.values(db),classes=[...new Set(all.map(x=>x.c))].sort();
+ const list=all.filter(x=>!filter||x.c==filter).sort((a,b)=>b.best-a.best);
+ $.innerHTML=`<h1>🏆 Rating</h1><select id="fl" aria-label="Class"><option value="">All classes</option>${classes.map(c=>`<option ${c==filter?"selected":""}>${esc(c)}</option>`).join("")}</select>
+ <div class="box"><table><tr><th>#<th>Player<th>Class<th>Test<th>Catcher (s)<th>Forest (words)</tr>${list.map((x,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}<td>${esc(x.a)} ${esc(x.n)}<td>${esc(x.c)}<td>${x.best}<td>${+x.t||"–"}<td>${Number.isFinite(x.w)?x.w+"/5":"–"}</tr>`).join("")}</table>${list.length?"":"<p>No players yet. Start a game!</p>"}</div><button id="h">Menu</button>`;
+ document.getElementById("fl").onchange=e=>{filter=e.target.value;rating()};on("h",home);
+}
+function backup(){
+ $.innerHTML=`<h2>💾 Backup</h2><p>Copy this text to keep your results. To restore, paste a saved copy here and press Restore.</p><textarea id="t"></textarea><p id="m"></p><button class="go" id="i">Restore</button> <button id="h">Menu</button>`;
+ document.getElementById("t").value=JSON.stringify(db);
+ on("h",home);
+ on("i",()=>{const m=document.getElementById("m");
+  try{const d=JSON.parse(val("t"));
+   if(!Object.values(d).every(x=>x.c&&x.n&&["🦸","🦸‍♀️","🧑‍🔬","🧑‍🌾","🦊","🐼"].includes(x.a)&&[x.l,x.q,x.s,x.best,x.streak].every(Number.isFinite)))throw 0;
+   Object.assign(db,d);save();m.textContent="Restored."}
+  catch(e){m.textContent="This text is not a valid backup. Paste the whole copy."}});
+}
+home();
+</script>
+</body>
+</html>
